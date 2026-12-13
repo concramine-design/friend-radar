@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Installer Friend Radar</title>
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" type="image/png" sizes="96x96" href="icons/icon-96.png">
+<style>
+  :root { color-scheme: dark; --bg:#0b1020; --surface:#151b2f; --ink:#eef1f8; --muted:#a0a9c0; --accent:#4565f5; --accent-text:#a3b3ff; --line:#2a3350; --good:#5fd3a0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 -apple-system, system-ui, Roboto, sans-serif; }
+  main { max-width: 480px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  header img { width: 52px; height: 52px; border-radius: 13px; }
+  h1 { font-size: 24px; margin: 0; }
+  .lead { color: var(--muted); margin: 6px 0 22px; }
+  .step { background: var(--surface); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .step h2 { font-size: 17px; margin: 0 0 8px; display: flex; gap: 10px; align-items: baseline; }
+  .step h2 b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+  ol, ul { margin: 6px 0 0; padding-left: 20px; }
+  li { margin: 4px 0; }
+  .btn { display: block; width: 100%; text-align: center; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: 600 16px system-ui, sans-serif; padding: 13px; margin: 12px 0 2px; text-decoration: none; cursor: pointer; }
+  .btn.alt { background: transparent; color: var(--accent-text); border: 1px solid var(--line); }
+  .hint { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  .ok { color: var(--good); font-weight: 600; }
+  input { width: 100%; font: inherit; padding: 11px; border-radius: 12px; border: 1px solid var(--line); background: #0f1528; color: inherit; margin-top: 8px; }
+  code, .k { background: #0f1528; border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; font-size: 14px; }
+  [hidden] { display: none !important; }
+  textarea { width: 100%; height: 120px; margin-top: 8px; background: #0f1528; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; font: 12px ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icons/icon-192.png" alt=""><h1>Installer Friend Radar</h1></header>
+  <p class="lead">Tout se fait sur ce téléphone, dans Chrome, une seule fois (environ 5 minutes). Garde cette page ouverte et reviens-y entre les étapes.</p>
+
+  <section class="step">
+    <h2><b>1</b>Copie le code</h2>
+    <div id="sheetBox" hidden>
+      <p>Colle le lien de ta Google Sheet Friend Radar :</p>
+      <input id="sheetUrl" inputmode="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/...">
+    </div>
+    <p id="sheetOk" class="hint" hidden>Ta Sheet Friend Radar est déjà reliée à ce code.</p>
+    <button class="btn" id="copyBtn">Copier le code</button>
+    <p id="copyMsg" class="hint" role="status"></p>
+    <textarea id="codeOut" readonly hidden></textarea>
+  </section>
+
+  <section class="step">
+    <h2><b>2</b>Colle-le dans Apps Script</h2>
+    <ol>
+      <li>Touche le bouton ci-dessous : un projet Apps Script vide s'ouvre.</li>
+      <li>Si Google te demande d'utiliser un ordinateur ou si la page est trop petite : touche <b>⋮</b> en haut à droite de Chrome, puis coche <b>Version pour ordinateur</b>.</li>
+      <li>Appuie longtemps dans le code, choisis <b>Tout sélectionner</b>, puis appuie longtemps encore et choisis <b>Coller</b>.</li>
+      <li>Touche l'icône <b>Enregistrer</b> (la disquette).</li>
+    </ol>
+    <a class="btn" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">Ouvrir Apps Script</a>
+  </section>
+
+  <section class="step">
+    <h2><b>3</b>Publie-le pour ton téléphone</h2>
+    <ol>
+      <li>En haut à droite, touche <b>Déployer</b> puis <b>Nouveau déploiement</b>.</li>
+      <li>Touche la roue dentée à côté de « Sélectionner le type » et choisis <b>Application Web</b>.</li>
+      <li>Laisse « Exécuter en tant que : <b>Moi</b> ». Mets « Qui a accès » sur <b>Tout le monde</b>.</li>
+      <li>Touche <b>Déployer</b>, puis <b>Autoriser l'accès</b> et choisis ton compte Google.</li>
+      <li>Google affiche « Google n'a pas validé cette application » : c'est normal, c'est ton propre code. Touche <b>Paramètres avancés</b>, puis <b>Accéder à … (non sécurisé)</b>, puis <b>Autoriser</b>.</li>
+      <li>Touche le lien sous <b>Application Web</b> (il finit par /exec).</li>
+    </ol>
+    <p class="hint">« Tout le monde » permet seulement à ton téléphone de joindre ton script. Sans le code secret que ton script donne à ton téléphone à l'étape 4, il ne répond rien.</p>
+  </section>
+
+  <section class="step">
+    <h2><b>4</b>Connecte et installe</h2>
+    <ol>
+      <li>Sur la page « Dernière étape », touche <b>Ouvrir Friend Radar</b>.</li>
+      <li>Dans l'app, touche <b>Installer</b>. Friend Radar arrive sur ton écran d'accueil avec son logo, en plein écran.</li>
+      <li>Pour parler au coach, touche l'onglet <b>Coach</b> : il ouvre Claude Duet, qui lit ta Sheet.</li>
+    </ol>
+    <p class="hint">Pas de bouton Installer ? Touche <b>⋮</b> dans Chrome, puis <b>Installer l'application</b> (ou <b>Ajouter à l'écran d'accueil</b>).</p>
+  </section>
+</main>
+<script>
+'use strict';
+(function () {
+  const appUrl = new URL('./', location.href).href;
+  let code = null, sheetId = null;
+  const m = location.hash.match(/(?:^#|&)s=([A-Za-z0-9_\-]{20,})/);
+  if (m) sheetId = m[1];
+  const box = document.getElementById('sheetBox'), ok = document.getElementById('sheetOk');
+  box.hidden = !!sheetId; ok.hidden = !sheetId;
+  const msg = document.getElementById('copyMsg');
+  fetch('apps-script/Code.gs', { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.text(); })
+    .then(t => { code = t; }).catch(() => { msg.textContent = 'Le code ne s\'est pas chargé. Recharge la page.'; });
+
+  function idFromUrl(v) {
+    const mm = String(v || '').match(/\/spreadsheets\/d\/([A-Za-z0-9_\-]{20,})/) || String(v || '').trim().match(/^([A-Za-z0-9_\-]{20,})$/);
+    return mm ? mm[1] : null;
+  }
+  function finalCode() {
+    const id = sheetId || idFromUrl(document.getElementById('sheetUrl').value);
+    if (!id) { msg.textContent = 'Colle d\'abord le lien de ta Sheet.'; return null; }
+    if (!code) { msg.textContent = 'Le code charge encore, réessaie dans une seconde.'; return null; }
+    return code.replace("'__SHEET_ID__'", "'" + id + "'").replace("'__APP_URL__'", "'" + appUrl + "'");
+  }
+  document.getElementById('copyBtn').addEventListener('click', () => {
+    const text = finalCode();
+    if (!text) return;
+    const done = () => { msg.innerHTML = '<span class="ok">✓ Code copié.</span> Passe à l\'étape 3.'; };
+    const fallback = () => {
+      const ta = document.getElementById('codeOut');
+      ta.hidden = false; ta.value = text; ta.focus(); ta.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+      if (copied) done(); else msg.textContent = 'Appuie longtemps dans le cadre, Tout sélectionner, puis Copier.';
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  });
+})();
+</script>
+</body>
+</html>

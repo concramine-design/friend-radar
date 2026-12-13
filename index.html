@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Friend Radar</title>
+<meta name="description" content="Your daily friendship coach.">
+<meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f3f7" media="(prefers-color-scheme: light)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Friend Radar">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="96x96" href="icons/icon-96.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Friend Radar. Night navy ground, Majorelle blue for every action, saffron only for the people
+     to reach out to today. Readex Pro carries names, titles and the Darija lines; the system font
+     carries body text and controls, so the app feels at home on the phone.
+     The phone's appearance setting, or the viewer's own theme switch, picks light or dark. */
+  :root {
+    color-scheme: dark;
+    --bg: #0b1020;
+    --surface: #151b2f;
+    --surface2: #1f2741;
+    --raised: #2a3352;
+    --line: rgba(163,179,255,.14);
+    --text: #eef1f8;
+    --muted: #a0a9c0;
+    --accent: #4565f5;
+    --accent-text: #a3b3ff;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(69,101,245,.16);
+    --saffron: #f2b134;
+    --saffron-text: #f5c466;
+    --saffron-soft: rgba(242,177,52,.12);
+    --green: #56c896;
+    --amber: #f5c466;
+    --red: #f28780;
+    --red-soft: rgba(242,135,128,.12);
+    --on-red: #0b1020;
+    --ink-on-color: #10162a;
+    --bar: rgba(11,16,32,.78);
+    --shadow: 0 1px 0 rgba(255,255,255,.03) inset;
+    --display: "Readex Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Readex Pro", "Helvetica Neue", sans-serif;
+    --r: 14px;
+    --r-sm: 10px;
+    --tap: 48px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme=dark]) {
+      color-scheme: light;
+      --bg: #f2f3f7; --surface: #ffffff; --surface2: #e8ebf2; --raised: #ffffff;
+      --line: rgba(17,23,42,.11); --text: #11172a; --muted: #565f75;
+      --accent: #2c4bdc; --accent-text: #2944cc; --accent-soft: rgba(44,75,220,.09);
+      --saffron: #b07800; --saffron-text: #855400; --saffron-soft: #f8ecd2;
+      --green: #12693f; --amber: #855400; --red: #b02e2b; --red-soft: #f6e3e3; --on-red: #ffffff;
+      --bar: rgba(242,243,247,.82); --shadow: 0 1px 2px rgba(17,23,42,.05);
+    }
+  }
+  :root[data-theme=light] {
+    color-scheme: light;
+    --bg: #f2f3f7; --surface: #ffffff; --surface2: #e8ebf2; --raised: #ffffff;
+    --line: rgba(17,23,42,.11); --text: #11172a; --muted: #565f75;
+    --accent: #2c4bdc; --accent-text: #2944cc; --accent-soft: rgba(44,75,220,.09);
+    --saffron: #b07800; --saffron-text: #855400; --saffron-soft: #f8ecd2;
+    --green: #12693f; --amber: #855400; --red: #b02e2b; --red-soft: #f6e3e3; --on-red: #ffffff;
+    --bar: rgba(242,243,247,.82); --shadow: 0 1px 2px rgba(17,23,42,.05);
+  }
+  * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 17px/1.47 var(--ui);
+    -webkit-font-smoothing: antialiased; overflow-x: clip;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+
+  /* ---- Page header: large title, a hairline appears once the page scrolls ---- */
+  header.top {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    max-width: 640px; margin: 0 auto;
+    padding: 10px 16px 10px 20px; padding-top: calc(12px + env(safe-area-inset-top));
+    background: var(--bg); border-bottom: 1px solid transparent;
+    transition: border-color .2s ease;
+  }
+  header.top.scrolled { border-bottom-color: var(--line); }
+  header.top h1 { font: 700 30px/1.15 var(--display); margin: 0; letter-spacing: -.4px; }
+  .titlewrap { display: flex; align-items: center; gap: 10px; }
+  .appmark { flex: none; display: block; width: 30px; height: 30px; }
+  .appmark.big { width: 72px; height: 72px; margin: 0 auto 16px; }
+  main { max-width: 640px; margin: 0 auto; padding: 4px 16px 24px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ---- Type ---- */
+  h2 { font: 600 20px/1.25 var(--display); letter-spacing: -.2px; margin: 32px 4px 10px; }
+  .sechead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 32px 4px 10px; }
+  .sechead h2 { margin: 0; }
+  .sechead span { font-size: 15px; color: var(--muted); }
+  .name { font: 600 19px/1.25 var(--display); letter-spacing: -.2px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 15px; }
+  .hint { font-size: 14px; color: var(--muted); margin: 10px 4px 0; line-height: 1.45; }
+  .card .hint, .list .hint { margin-left: 0; margin-right: 0; }
+  .greet { margin: 0 4px 16px; font-size: 17px; color: var(--muted); }
+  .greet b { color: var(--text); font-weight: 600; }
+
+  /* ---- Surfaces: one panel for content, one inset grouped list for collections ---- */
+  .card {
+    background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow);
+    padding: 16px; margin-bottom: 12px;
+  }
+  .card.tap { cursor: pointer; }
+  .list {
+    background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow);
+    overflow: hidden; margin-bottom: 12px;
+  }
+  .li {
+    display: flex; align-items: center; gap: 12px; min-height: 64px;
+    padding: 12px 16px; position: relative;
+  }
+  .li + .li::before { content: ""; position: absolute; top: 0; right: 0; left: 72px; border-top: 1px solid var(--line); }
+  .li.tap { cursor: pointer; }
+  .li.tap::after {
+    content: ""; flex: none; width: 8px; height: 8px; margin-left: 2px;
+    border-right: 2px solid var(--muted); border-top: 2px solid var(--muted); transform: rotate(45deg); opacity: .6;
+  }
+  .li.tap:active { background: var(--surface2); }
+  @media (hover: hover) { .li.tap:hover { background: var(--surface2); } }
+  .li-title { font: 600 17px/1.3 var(--display); }
+  .li-sub { font-size: 15px; color: var(--muted); line-height: 1.35; margin-top: 2px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .li-end { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .row { display: flex; gap: 12px; align-items: center; }
+  .row.wrap { flex-wrap: wrap; }
+  .spread { justify-content: space-between; }
+  .grow { flex: 1; min-width: 0; }
+
+  /* ---- People: a solid colour per person, used on avatars and radar dots ---- */
+  .avatar {
+    flex: none; width: 44px; height: 44px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font: 600 16px/1 var(--display); color: var(--ink-on-color); background: var(--pc);
+  }
+  .a0 { --pc: #7b93ff; } .a1 { --pc: #f3b23c; } .a2 { --pc: #4fc48f; }
+  .a3 { --pc: #f28f8a; } .a4 { --pc: #45bccf; } .a5 { --pc: #e8955a; }
+
+  /* "12 days ago": a dot and words, never colour alone */
+  .pill {
+    flex: none; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 15px; color: var(--muted); white-space: nowrap;
+  }
+  .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.good::before { background: var(--green); }
+  .pill.warn::before { background: var(--amber); }
+  .pill.cold::before { background: var(--red); }
+  .pill.cold { color: var(--red); }
+
+  .chip { display: inline-block; margin: 8px 6px 0 0; padding: 4px 10px; border-radius: var(--r-sm); background: var(--surface2); font-size: 15px; }
+
+  /* ---- Today: the radar, with a khatam star (the zellige eight-point star) for you ---- */
+  .radar { padding: 14px 12px 16px; }
+  .radar svg { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; overflow: visible; }
+  .radar .ring { fill: none; stroke: var(--line); stroke-width: 1; }
+  .radar .ring.inner { fill: var(--accent-soft); stroke: none; }
+  .radar .ring.edge { stroke-width: 1.5; }
+  .radar .rl { font: 500 10.5px var(--ui); fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .radar .me, .empty-art .dot { fill: var(--accent); }
+  .radar .mel { font: 600 9.5px var(--ui); fill: var(--accent-ink); }
+  .blip { cursor: pointer; }
+  .blip .hit { fill: transparent; }
+  .blip .dot { fill: var(--pc); stroke: var(--surface); stroke-width: 3; }
+  .blip .ini { font: 600 11.5px var(--display); fill: var(--ink-on-color); }
+  .blip .halo { fill: none; stroke: var(--saffron); stroke-width: 2.25; }
+  .blip .tag { font: 600 11.5px var(--display); fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+  .blip:focus { outline: none; }
+  .blip:focus-visible .dot { stroke: var(--accent-text); stroke-width: 3.5; }
+  .radar.intro .pop { transform-box: fill-box; transform-origin: center; animation: pop .45s cubic-bezier(.2,.9,.3,1.2) both; }
+  @keyframes pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+  .legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .legend i.pick { border: 2px solid var(--saffron); }
+  .legend i.you { background: var(--accent); border-radius: 2px; transform: rotate(45deg); width: 9px; height: 9px; }
+
+  /* ---- Today: people to reach out to ---- */
+  .sug { position: relative; overflow: hidden; padding: 16px 16px 14px; transition: opacity .3s ease, transform .3s ease; }
+  .sug .meta { margin-top: 2px; }
+  .sug.leaving { opacity: 0; transform: translateX(24px); }
+  .ask { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 16px; }
+  .ask span { color: var(--saffron-text); font-weight: 600; }
+  .bubble-wrap { display: flex; justify-content: flex-end; margin-top: 12px; }
+  .bubble {
+    max-width: 92%; padding: 11px 16px; border-radius: 20px 20px 6px 20px;
+    background: var(--accent); color: var(--accent-ink);
+    font: 400 17px/1.45 var(--display);
+  }
+  .linetools { display: flex; justify-content: flex-end; gap: 2px; margin-top: 2px; }
+  .linetools button { min-height: 44px; font-size: 15px; }
+  .sug .tick {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: var(--surface); opacity: 0; pointer-events: none;
+  }
+  .sug.celebrate .tick { animation: tickIn .25s ease-out forwards; }
+  .tick svg { width: 64px; height: 64px; }
+  .tick circle { fill: var(--green); }
+  .tick path { fill: none; stroke: var(--ink-on-color); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 30; stroke-dashoffset: 30; }
+  :root[data-theme=light] .tick path { stroke: #ffffff; }
+  @media (prefers-color-scheme: light) { :root:not([data-theme=dark]) .tick path { stroke: #ffffff; } }
+  .sug.celebrate .tick path { animation: draw .35s .12s ease-out forwards; }
+  .spark { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; border-radius: 2px; opacity: 0;
+    animation: spark .7s .1s ease-out forwards; }
+  @keyframes tickIn { to { opacity: 1; } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes spark { 0% { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(140deg) scale(.6); } }
+
+  .focus { background: var(--saffron-soft); box-shadow: none; }
+  .focus .small { color: var(--saffron-text); font-weight: 600; font-size: 14px; }
+  .focus .ftext { margin-top: 4px; font: 500 17px/1.4 var(--display); }
+
+  /* ---- Empty states ---- */
+  .empty { text-align: center; color: var(--muted); padding: 28px 20px; }
+  .empty h4 { margin: 0 0 6px; color: var(--text); font: 600 19px/1.3 var(--display); }
+  .empty-art { display: block; width: 88px; height: 88px; margin: 0 auto 14px; }
+  .empty-art .ring { fill: none; stroke: var(--line); stroke-width: 1.5; }
+  .empty-art .blipdot { fill: none; stroke: var(--saffron); stroke-width: 2.5; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .radar.intro .pop, .sug.celebrate .tick, .sug.celebrate .tick path, .spark { animation: none; }
+    .sug.celebrate .tick { opacity: 1; } .sug.celebrate .tick path { stroke-dashoffset: 0; }
+    .sug, header.top, button, nav.tabs button { transition: none; }
+  }
+
+  /* ---- Comfort level: seven short steps plus words ---- */
+  .comfort { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .comfort .steps { display: inline-flex; gap: 3px; }
+  .comfort .steps i { width: 12px; height: 4px; border-radius: 2px; background: var(--surface2); }
+  .comfort .steps i.on { background: var(--accent-text); }
+  .comfort b { font-weight: 500; color: var(--text); }
+
+  /* ---- Controls: rounded rectangles, never pills ---- */
+  button, .btn {
+    min-height: var(--tap); padding: 0 18px; border-radius: 12px; border: 0;
+    background: var(--surface2); color: var(--text); font: 500 17px/1.2 var(--ui); cursor: pointer;
+    transition: background .15s ease, opacity .15s ease;
+  }
+  button:active { opacity: .78; }
+  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, .li.tap:focus-visible {
+    outline: 2px solid var(--accent-text); outline-offset: 2px;
+  }
+  button.primary, button.good { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  button.danger { background: var(--red-soft); color: var(--red); font-weight: 600; }
+  button.ghost { background: transparent; color: var(--accent-text); padding: 0 12px; }
+  button.icon { min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; background: var(--surface); color: var(--accent-text); display: inline-flex; align-items: center; justify-content: center; }
+  button.icon svg { width: 22px; height: 22px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .btns { display: flex; gap: 10px; margin-top: 16px; }
+  .btns > button { flex: 1; }
+  label { display: block; font-size: 15px; font-weight: 500; color: var(--muted); margin: 18px 2px 6px; }
+  input, select, textarea {
+    width: 100%; min-height: var(--tap); padding: 12px 14px; border-radius: 12px;
+    border: 1px solid transparent; background: var(--surface2); color: var(--text); font: 400 17px/1.35 var(--ui);
+  }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+  textarea { min-height: 96px; resize: vertical; line-height: 1.45; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  .seg { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface2); }
+  .seg button { flex: 1; min-height: 44px; padding: 0 6px; border-radius: 9px; background: transparent; color: var(--muted); }
+  .seg button.on { background: var(--raised); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.16); }
+
+  /* ---- Tab bar: a translucent bar floating over content ---- */
+  nav.tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
+    display: flex; justify-content: center; background: var(--bar);
+    border-top: 1px solid var(--line);
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    backdrop-filter: saturate(160%) blur(20px); -webkit-backdrop-filter: saturate(160%) blur(20px);
+  }
+  @media (prefers-reduced-transparency: reduce) { nav.tabs { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+  nav.tabs button {
+    flex: 1; max-width: 120px; min-height: 56px; border-radius: 12px; background: transparent; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font: 500 11.5px/1.1 var(--ui); padding: 0;
+  }
+  nav.tabs button svg { width: 26px; height: 26px; }
+  nav.tabs button svg .f { fill: currentColor; fill-opacity: 0; transition: fill-opacity .15s ease; }
+  nav.tabs button.on { color: var(--accent-text); font-weight: 700; }
+  nav.tabs button.on svg .f { fill-opacity: .22; }
+
+  /* ---- Coach ---- */
+  .chat { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 16px; }
+  .msg { max-width: 86%; padding: 11px 16px; border-radius: 20px; white-space: pre-wrap; word-wrap: break-word; line-height: 1.47; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 6px; }
+  .msg.assistant { align-self: flex-start; background: var(--surface); border-bottom-left-radius: 6px; box-shadow: var(--shadow); }
+  .msg .tools { margin-top: 4px; margin-left: -12px; }
+  .msg .tools button { min-height: 44px; font-size: 15px; }
+  .examples .li { min-height: 56px; }
+  .examples button { width: 100%; text-align: left; background: transparent; color: var(--text); padding: 0; min-height: 44px; font-weight: 400; line-height: 1.35; }
+  .composer { position: sticky; bottom: calc(68px + env(safe-area-inset-bottom)); background: var(--bg); padding: 10px 0 8px; }
+  .composer textarea { min-height: 56px; }
+  .typing { color: var(--muted); }
+
+  /* ---- Bottom sheet, toast ---- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 20; background: rgba(4,7,16,.55);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .overlay.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 640px; max-height: 92vh; overflow: auto;
+    background: var(--surface); border-radius: 22px 22px 0 0;
+    padding: 8px 20px calc(24px + env(safe-area-inset-bottom));
+  }
+  .sheet::before { content: ""; display: block; width: 36px; height: 5px; border-radius: 3px; background: var(--muted); opacity: .4; margin: 0 auto 14px; }
+  .sheet h3 { margin: 4px 0 6px; font: 700 22px/1.25 var(--display); letter-spacing: -.3px; }
+  .sheet input, .sheet select, .sheet textarea { background: var(--surface2); }
+  #toast {
+    position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--text); color: var(--bg); padding: 12px 18px; border-radius: 14px; z-index: 30;
+    max-width: 90%; font-size: 15px; font-weight: 500; display: none; box-shadow: 0 6px 24px rgba(0,0,0,.22);
+  }
+  #toast.show { display: block; }
+  #toast.err { background: var(--red); color: var(--on-red); }
+  .loading { text-align: center; padding: 60px 0; color: var(--muted); }
+  .logitem { padding: 14px 16px; position: relative; }
+  .logitem + .logitem::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 1px solid var(--line); }
+  .logitem .what { margin-top: 4px; font-size: 16px; }
+  .logitem .meta { margin-top: 4px; font-size: 14px; color: var(--muted); }
+  .danger-text { color: var(--red); }
+  .setting-title { font: 600 17px/1.3 var(--display); }
+  /* Phone app additions: connect screen and install bar */
+  html { -webkit-tap-highlight-color: transparent; }
+  .connect { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 48px 8px 24px; gap: 4px; }
+  .connect h2 { margin: 18px 0 6px; }
+  .connect .hint { max-width: 320px; }
+  .connect .btns { width: 100%; max-width: 320px; }
+  a.button { display: block; text-align: center; text-decoration: none; background: var(--accent); color: var(--accent-ink);
+    font: 600 16px var(--ui); padding: 13px 16px; border-radius: 12px; }
+  .installbar { display: flex; align-items: center; gap: 12px; background: var(--surface); border-radius: 14px;
+    padding: 10px 10px 10px 14px; margin: 4px 0 14px; font-size: 15px; }
+  .installbar span { flex: 1; }
+  .installbar[hidden] { display: none; }
+  body:not(.ready) nav.tabs, body:not(.ready) [data-action="open-settings"] { display: none; }
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="titlewrap"><svg class="appmark" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#121a33"/><circle cx="512" cy="512" r="352" fill="none" stroke="#4565f5" stroke-opacity=".38" stroke-width="22"/> <circle cx="512" cy="512" r="236" fill="none" stroke="#4565f5" stroke-opacity=".62" stroke-width="22"/> <polygon points="512.0,362.0 555.9,405.9 618.1,405.9 618.1,468.1 662.0,512.0 618.1,555.9 618.1,618.1 555.9,618.1 512.0,662.0 468.1,618.1 405.9,618.1 405.9,555.9 362.0,512.0 405.9,468.1 405.9,405.9 468.1,405.9" fill="#5874ff"/> <circle cx="760.9" cy="263.1" r="62" fill="#f2b134" stroke="#121a33" stroke-width="26"/></svg><h1 id="title">Today</h1></div>
+    <button class="icon" data-action="open-settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+  </header>
+
+  <main>
+    <div id="boot" class="loading"><svg class="appmark big" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#121a33"/><circle cx="512" cy="512" r="352" fill="none" stroke="#4565f5" stroke-opacity=".38" stroke-width="22"/> <circle cx="512" cy="512" r="236" fill="none" stroke="#4565f5" stroke-opacity=".62" stroke-width="22"/> <polygon points="512.0,362.0 555.9,405.9 618.1,405.9 618.1,468.1 662.0,512.0 618.1,555.9 618.1,618.1 555.9,618.1 512.0,662.0 468.1,618.1 405.9,618.1 405.9,555.9 362.0,512.0 405.9,468.1 405.9,405.9 468.1,405.9" fill="#5874ff"/> <circle cx="760.9" cy="263.1" r="62" fill="#f2b134" stroke="#121a33" stroke-width="26"/></svg>Loading your radar&hellip;</div>
+    <section id="view-today" class="view"></section>
+    <section id="view-people" class="view"></section>
+    <section id="view-log" class="view"></section>
+    <section id="view-plans" class="view"></section>
+    <section id="view-coach" class="view"></section>
+    <section id="view-settings" class="view"></section>
+  </main>
+
+  <nav class="tabs" aria-label="Sections">
+    <button data-tab="today" class="on" aria-label="Today">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="12" cy="12" r="8.5" stroke="none"/><path d="M20.5 12A8.5 8.5 0 1 1 12 3.5"/><path d="M16.2 12A4.2 4.2 0 1 1 12 7.8"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="18.5" cy="5.5" r="2" fill="currentColor" stroke="none"/></svg>Today</button>
+    <button data-tab="people" aria-label="People">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="9" cy="9" r="3.5"/><path class="f" stroke="none" d="M3 20c.6-3.2 3-5 6-5s5.4 1.8 6 5z"/><path d="M3 20c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 5.6a3.2 3.2 0 0 1 0 6.3M18 15.3c1.6.6 2.7 2.1 3 4.7"/></svg>People</button>
+    <button data-tab="log" aria-label="Log">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg>Log</button>
+    <button data-tab="plans" aria-label="Plans">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="f" x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Plans</button>
+    <button data-tab="coach" aria-label="Coach">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M5 18.5V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8.5z"/></svg>Coach</button>
+  </nav>
+
+  <div id="overlay" class="overlay"><div class="sheet" id="sheet"></div></div>
+  <div id="toast" role="status"></div>
+
+<script>
+'use strict';
+
+// ---------- Safe HTML rendering: every value is escaped unless wrapped in raw() ----------
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"'`]/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;'
+  }[c]));
+}
+function Raw(s) { this.s = s; }
+function raw(s) { return new Raw(s); }
+function part(v) {
+  if (v instanceof Raw) return v.s;
+  if (Array.isArray(v)) return v.map(part).join('');
+  return esc(v);
+}
+function html(strings) {
+  let out = strings[0];
+  for (let i = 1; i < arguments.length; i++) out += part(arguments[i]) + strings[i];
+  return raw(out);
+}
+function put(el, view) { el.innerHTML = view.s; }
+function $(id) { return document.getElementById(id); }
+
+// ---------- State ----------
+const S = {
+  data: null,
+  tab: 'today',
+  chat: [],          // this session only; cleared on reload or with Clear chat
+  chatBusy: false,
+  lineIdx: {},       // per-person shuffle position on Today
+  log: { date: '', person: '', other: '', what: '', shared: 'N', sharedDetail: '', followup: 'N', followupDetail: '', how: '' },
+  plan: { who: '', day: '', time: '', place: '', activity: '', msg: '', edited: false },
+  peopleFilter: '',
+  csv: ''
+};
+const HINT = 'Everyday facts only, no sensitive info (health, family, religion, relationships, phone numbers).';
+const TITLES = { today: 'Today', people: 'People', log: 'Log', plans: 'Plans', coach: 'Coach', settings: 'Settings' };
+
+// ---------- Server calls ----------
+// ---------- Server calls: your own Apps Script, over HTTPS, with this phone's secret token ----------
+const PAIR_KEY = 'friend-radar-pair-v1';
+function getPair() {
+  try { return JSON.parse(localStorage.getItem(PAIR_KEY) || 'null'); } catch (e) { return null; }
+}
+function call(fn) {
+  const args = Array.prototype.slice.call(arguments, 1);
+  const pair = getPair();
+  if (!pair) return Promise.reject('This phone isn\'t connected to your Sheet yet.');
+  return fetch(pair.u, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ t: pair.t, fn: fn, args: args }),
+    redirect: 'follow',
+    cache: 'no-store'
+  }).catch(() => {
+    throw navigator.onLine === false ? 'You\'re offline. Connect to the internet and try again.' : 'Couldn\'t reach your Google Sheet. Try again.';
+  }).then(r => r.text()).then(txt => {
+    let res;
+    try { res = JSON.parse(txt); } catch (e) {
+      throw 'Google answered with an error page. If you just changed the script, publish a new version (Deploy > Manage deployments).';
+    }
+    if (!res || !res.ok) {
+      if (res && res.error === 'NOT_PAIRED') { showConnect(true); throw 'This phone isn\'t connected any more. Open the setup link again.'; }
+      throw (res && res.error) || 'Something went wrong. Try again.';
+    }
+    return res.result;
+  });
+}
+async function act(fn) {
+  const args = Array.prototype.slice.call(arguments, 1);
+  try {
+    const data = await call.apply(null, [fn].concat(args));
+    if (data && data.people) S.data = data;
+    renderAll();
+    return data;
+  } catch (e) {
+    toast(e, true);
+    throw e;
+  }
+}
+
+// ---------- Helpers ----------
+let toastTimer = null;
+function toast(msg, isErr) {
+  const t = $('toast');
+  t.textContent = String(msg).replace(/^Error:\s*/, '');
+  t.className = 'show' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, isErr ? 5000 : 2200);
+}
+function daysLabel(d) {
+  if (d === null || d === undefined) return 'Not yet';
+  if (d === 0) return 'Today';
+  if (d === 1) return 'Yesterday';
+  return d + ' days ago';
+}
+function daysClass(d) {
+  if (d === null || d === undefined || d > 30) return 'cold';
+  if (d > 14) return 'warn';
+  return 'good';
+}
+function looksSensitive(text) {
+  return /(?:\+|00)?\d(?:[\s.\-]?\d){8,}/.test(text || '');
+}
+function people() { return (S.data && S.data.people) || []; }
+function personByName(n) { return people().find(p => p.name.toLowerCase() === String(n || '').toLowerCase()); }
+function comfortBar(level) {
+  const dots = [];
+  for (let i = 1; i <= 7; i++) dots.push(html`<i class="${i <= level ? 'on' : ''}"></i>`);
+  return html`<div class="comfort" role="img" aria-label="Comfort level ${level} of 7, ${comfortName(level) || 'not set'}">
+    <span class="steps">${dots}</span><b>${comfortName(level) || 'Not set'}</b><span>${level} of 7</span></div>`;
+}
+function hue(name) {
+  const n = String(name || '?').trim();
+  let h = 0;
+  for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) | 0;
+  return Math.abs(h) % 6;
+}
+function initials(name) {
+  const parts = String(name || '?').trim().split(/[\s,]+/).filter(Boolean);
+  return ((parts[0] || '?').charAt(0) + (parts[1] ? parts[1].charAt(0) : '')).toUpperCase();
+}
+function radarR(days) {
+  // Centre is you. The longer since you talked, the further out the friend sits.
+  if (days === null || days === undefined) return 128;
+  return 34 + Math.min(days, 35) / 35 * 94;
+}
+function radarSvg() {
+  const picks = (S.data.suggestions || []).map(x => x.name);
+  const ring = d => radarR(d).toFixed(1);
+  const blips = people().map((p, i) => {
+    // Golden-angle spacing keeps neighbours apart, so dots and names rarely overlap.
+    const ang = (i * 137.508 - 70) * Math.PI / 180;
+    const r = radarR(p.days);
+    const x = (Math.cos(ang) * r).toFixed(1), y = (Math.sin(ang) * r).toFixed(1);
+    const pick = picks.indexOf(p.name) > -1;
+    // Today's people get a saffron ring and their name; everyone else shows an initial.
+    return html`<g class="blip a${hue(p.name)} ${pick ? 'pick' : ''}" data-action="edit-person"
+      data-row="${p.row}" data-name="${p.name}" transform="translate(${x} ${y})" role="button" tabindex="0"
+      aria-label="${p.name}, ${daysLabel(p.days)}"><g class="pop" style="animation-delay:${i * 45}ms">
+      ${pick ? html`<circle class="halo" r="19"></circle>` : ''}
+      <circle class="hit" r="22"></circle><circle class="dot" r="13"></circle><text class="ini" text-anchor="middle" dy="4">${initials(p.name).charAt(0)}</text>
+      ${pick ? html`<text class="tag" text-anchor="middle" y="${y > 90 ? -27 : 36}">${p.name}</text>` : ''}</g></g>`;
+  });
+  return html`<svg viewBox="-150 -150 300 300" role="group" aria-label="Your friends by how recently you talked">
+    <circle class="ring inner" r="${ring(7)}"></circle>
+    <circle class="ring" r="${ring(14)}"></circle>
+    <circle class="ring" r="${ring(30)}"></circle>
+    <circle class="ring edge" r="140"></circle>
+    <text class="rl" text-anchor="middle" y="${(ring(7) - 4).toFixed(1)}">1 week</text>
+    <text class="rl" text-anchor="middle" y="${(ring(14) - 4).toFixed(1)}">2 weeks</text>
+    <text class="rl" text-anchor="middle" y="${(ring(30) - 4).toFixed(1)}">1 month</text>
+    ${blips}
+    <polygon class="me" points="0.0,-21.0 6.2,-14.8 14.8,-14.8 14.8,-6.2 21.0,0.0 14.8,6.2 14.8,14.8 6.2,14.8 0.0,21.0 -6.2,14.8 -14.8,14.8 -14.8,6.2 -21.0,0.0 -14.8,-6.2 -14.8,-14.8 -6.2,-14.8"></polygon><text class="mel" text-anchor="middle" dy="3.3">You</text>
+  </svg>`;
+}
+function emptyArt() {
+  return raw('<svg class="empty-art" viewBox="-60 -60 120 120" aria-hidden="true"><circle class="ring" r="56"/><circle class="ring" r="38"/><circle class="ring" r="22"/><polygon class="dot" points="0.0,-12.0 3.5,-8.5 8.5,-8.5 8.5,-3.5 12.0,0.0 8.5,3.5 8.5,8.5 3.5,8.5 0.0,12.0 -3.5,8.5 -8.5,8.5 -8.5,3.5 -12.0,0.0 -8.5,-3.5 -8.5,-8.5 -3.5,-8.5"/><circle class="blipdot" cx="30" cy="-24" r="6"/></svg>');
+}
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? 'Sbah lkhir' : h < 18 ? 'Salam' : 'Msa lkhir';
+}
+const reduceMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function celebrate(card) {
+  if (!card) return;
+  const tick = document.createElement('div');
+  tick.className = 'tick';
+  tick.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M20 33l8 8 16-18"/></svg>';
+  if (!reduceMotion()) {
+    const colors = ['#4565f5', '#f2b134', '#56c896', '#45bccf', '#f28780'];
+    for (let i = 0; i < 14; i++) {
+      const sp = document.createElement('span');
+      const a = (i / 14) * Math.PI * 2, d = 60 + Math.random() * 50;
+      sp.className = 'spark';
+      sp.style.background = colors[i % colors.length];
+      sp.style.setProperty('--dx', Math.round(Math.cos(a) * d) + 'px');
+      sp.style.setProperty('--dy', Math.round(Math.sin(a) * d) + 'px');
+      tick.appendChild(sp);
+    }
+  }
+  card.appendChild(tick);
+  card.classList.add('celebrate');
+}
+function avatar(name) {
+  const n = String(name || '?').trim();
+  const parts = n.split(/[\s,]+/).filter(Boolean);
+  const ini = ((parts[0] || '?').charAt(0) + (parts[1] ? parts[1].charAt(0) : '')).toUpperCase();
+  return html`<span class="avatar a${hue(n)}" aria-hidden="true">${ini}</span>`;
+}
+function comfortName(level) { return (S.data.comfortLevels || [])[level] || ''; }
+function lightMarkdown(text) {
+  // Escape first, then allow **bold** only.
+  return esc(text).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+}
+function addDays(ymd, n) {
+  const p = ymd.split('-').map(Number);
+  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n));
+  return d.toISOString().slice(0, 10);
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      toast('Copied');
+      return true;
+    }
+  } catch (e) { /* fall through */ }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  if (ok) { toast('Copied'); return true; }
+  openSheet(html`<h3>Copy this</h3><p class="hint">Long-press the text, then tap Copy.</p>
+    <textarea id="manualCopy" readonly>${text}</textarea>
+    <div class="btns"><button data-action="close-sheet">Close</button></div>`);
+  setTimeout(() => { const m = $('manualCopy'); if (m) { m.focus(); m.select(); } }, 50);
+  return false;
+}
+
+// ---------- Sheet (bottom panel) and confirm ----------
+function openSheet(view) { put($('sheet'), view); $('overlay').classList.add('open'); }
+function closeSheet() { $('overlay').classList.remove('open'); $('sheet').innerHTML = ''; }
+let confirmResolve = null;
+function confirmBox(title, text, okLabel) {
+  openSheet(html`<h3>${title}</h3><p class="muted">${text}</p>
+    <div class="btns"><button data-action="confirm-no">Cancel</button>
+    <button class="danger" data-action="confirm-yes">${okLabel || 'Yes'}</button></div>`);
+  return new Promise(res => { confirmResolve = res; });
+}
+
+// ---------- Navigation ----------
+function show(tab) {
+  S.tab = tab;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  $('view-' + tab).classList.add('active');
+  document.querySelectorAll('nav.tabs button').forEach(b => {
+    b.classList.toggle('on', b.dataset.tab === tab);
+    if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  $('title').textContent = TITLES[tab];
+  window.scrollTo(0, 0);
+}
+
+function renderAll() {
+  if (!S.data) return;
+  renderToday();
+  renderPeople();
+  renderLog();
+  renderPlans();
+  renderCoach();
+  renderSettings();
+}
+
+// ---------- 1. Today ----------
+function latestFocus() {
+  const f = (S.data.feedback || [])[0];
+  if (!f) return null;
+  const lines = f.summary.split('\n').map(s => s.trim()).filter(Boolean);
+  const hit = lines.reverse().find(l => /^focus next week:/i.test(l));
+  return hit ? { date: f.date, text: hit.replace(/^focus next week:\s*/i, '') } : null;
+}
+function linePool(s) {
+  const lines = S.data.lines || [];
+  // Categories from the Lines tab README. Bolder lines only once the comfort level allows them.
+  const cats = ['callback', 'follow-up question', 'share about me'];
+  if (s.comfort >= 3) cats.push('teasing / exaggeration');
+  if (s.comfort >= 4) cats.push('invite (day/time/place)');
+  if (s.comfort >= 6) cats.push('deeper question');
+  const pool = lines.filter(l => cats.indexOf(l.category.toLowerCase()) > -1).map(l => l.line);
+  return pool.length ? pool : lines.map(l => l.line);
+}
+function todayLine(s) {
+  const i = S.lineIdx[s.name];
+  if (i === undefined) return s.line;
+  const pool = linePool(s);
+  return (pool[i % pool.length] || s.line).replace(/\{name\}/g, s.name);
+}
+function sinceText(d) {
+  if (d === null || d === undefined) return "You haven't talked yet";
+  if (d === 0) return 'Talked today';
+  if (d === 1) return 'Talked yesterday';
+  return d + ' days since you talked';
+}
+function renderToday() {
+  const sug = S.data.suggestions || [];
+  const focus = latestFocus();
+  const n = sug.length;
+  const cards = sug.map(s => html`
+    <div class="card sug">
+      <div class="row">
+        ${avatar(s.name)}
+        <div class="grow"><div class="name">${s.name}</div>
+          <div class="meta"><span class="pill ${daysClass(s.days)}">${sinceText(s.days)}</span></div></div>
+      </div>
+      ${s.callback ? html`<div class="ask"><span>Ask about</span> ${s.callback}</div>` : ''}
+      <div class="bubble-wrap"><div class="bubble">${todayLine(s)}</div></div>
+      <div class="linetools">
+        <button class="ghost" data-action="shuffle-line" data-name="${s.name}">Another line</button>
+        <button class="ghost" data-action="copy-line" data-name="${s.name}">Copy line</button>
+      </div>
+      <div class="btns">
+        <button data-action="skip" data-name="${s.name}">Not today</button>
+        <button class="good" data-action="done" data-row="${s.row}" data-name="${s.name}">We talked</button>
+      </div>
+    </div>`);
+  const empty = people().length
+    ? html`<div class="card empty">${emptyArt()}<h4>All caught up for today</h4>
+        <div>Tonight, take a minute to note how it went.</div>
+        <div class="btns"><button class="primary" data-action="goto" data-tab="log">Open Log</button></div></div>`
+    : html`<div class="card empty">${emptyArt()}<h4>Your radar is empty</h4>
+        <div>Add one person you'd like to know better, with one thing to ask them about.</div>
+        <div class="btns"><button class="primary" data-action="goto" data-tab="people">Add someone</button></div></div>`;
+  // The dots pop in once, the first time the radar appears.
+  const intro = !S.radarShown && !reduceMotion();
+  if (people().length) S.radarShown = true;
+  put($('view-today'), html`
+    <p class="greet">${greeting()}. ${n ? html`<b>${n} ${n === 1 ? 'person' : 'people'}</b> to reach out to today.` : 'Nothing waiting on you today.'}</p>
+    ${people().length ? html`<div class="card radar ${intro ? 'intro' : ''}">${radarSvg()}
+      <div class="legend"><span><i class="you"></i>You</span><span><i class="pick"></i>Reach out today</span><span>Closer means more recent</span></div></div>` : ''}
+    ${focus ? html`<div class="card focus"><div class="small">This week's focus</div>
+      <div class="ftext">${focus.text}</div></div>` : ''}
+    ${n ? html`<div class="sechead"><h2>Reach out today</h2><span>${n} of ${people().length}</span></div>` : ''}
+    ${cards.length ? cards : empty}
+    <p class="hint">Tap "We talked" and today becomes your last contact. Add the details in Log tonight. Tap a dot on the radar to open that person.</p>`);
+}
+
+// ---------- 2. People ----------
+function renderPeople() {
+  const f = S.peopleFilter.toLowerCase();
+  const list = people()
+    .filter(p => !f || p.name.toLowerCase().indexOf(f) > -1 || p.where.toLowerCase().indexOf(f) > -1)
+    .slice()
+    .sort((a, b) => (b.days === null ? 1e9 : b.days) - (a.days === null ? 1e9 : a.days));
+  const rows = list.map(p => {
+    const cbs = p.callbacks.filter(c => c);
+    const sub = [p.where, cbs.length ? 'ask about ' + cbs.join(', ') : ''].filter(Boolean).join(', ');
+    return html`
+    <div class="li tap" data-action="edit-person" data-row="${p.row}" data-name="${p.name}" role="button" tabindex="0">
+      ${avatar(p.name)}
+      <div class="grow"><div class="li-title">${p.name}</div>
+        ${sub ? html`<div class="li-sub">${sub.charAt(0).toUpperCase() + sub.slice(1)}</div>` : ''}
+        ${comfortBar(p.comfort)}</div>
+      <div class="li-end"><span class="pill ${daysClass(p.days)}">${daysLabel(p.days)}</span></div>
+    </div>`;
+  });
+  put($('view-people'), html`
+    <div class="row">
+      <input class="grow" id="peopleSearch" type="search" placeholder="Search by name or place" value="${S.peopleFilter}" autocomplete="off" aria-label="Search people">
+      <button class="primary" data-action="new-person">Add person</button>
+    </div>
+    <div class="sechead"><h2>${list.length} ${list.length === 1 ? 'person' : 'people'}</h2><span>Longest gap first</span></div>
+    ${rows.length ? html`<div class="list">${rows}</div>` : (f && people().length ? html`<div class="card empty"><h4>No one matches "${S.peopleFilter}"</h4><div>Try another name or place.</div></div>`
+      : html`<div class="card empty">${emptyArt()}<h4>No one here yet</h4><div>Tap Add person and start with someone from class, the gym or the library.</div></div>`)}`);
+}
+
+function personForm(p) {
+  const isNew = !p;
+  p = p || { name: '', where: '', callbacks: ['', '', ''], lastContact: '', comfort: 0, notes: '' };
+  const levels = (S.data.comfortLevels || []).map((n, i) =>
+    html`<option value="${i}" ${p.comfort === i ? raw('selected') : ''}>${i}. ${n}</option>`);
+  openSheet(html`
+    <h3>${isNew ? 'Add person' : 'Edit ' + p.name}</h3>
+    <form id="personForm" autocomplete="off">
+      <input type="hidden" name="row" value="${isNew ? '' : p.row}">
+      <input type="hidden" name="originalName" value="${isNew ? '' : p.name}">
+      <label>Name or nickname</label>
+      <input name="name" maxlength="40" required value="${p.name}">
+      <label>Where we met</label>
+      <input name="where" maxlength="80" value="${p.where}" placeholder="class, library, football...">
+      <label>Callbacks (things to ask about next time, newest first)</label>
+      <input name="cb1" maxlength="120" value="${p.callbacks[0]}" placeholder="e.g. his exam on Monday">
+      <input name="cb2" maxlength="120" value="${p.callbacks[1]}" style="margin-top:8px">
+      <input name="cb3" maxlength="120" value="${p.callbacks[2]}" style="margin-top:8px">
+      <p class="hint">${HINT}</p>
+      <label>Last contact</label>
+      <input name="lastContact" type="date" max="${S.data.today}" value="${p.lastContact}">
+      <label>Comfort level (highest step that already feels natural)</label>
+      <select name="comfort">${levels}</select>
+      <label>Notes</label>
+      <textarea name="notes" maxlength="500">${p.notes}</textarea>
+      <p class="hint">${HINT}</p>
+      <div class="btns">
+        <button type="button" data-action="close-sheet">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+      ${isNew ? '' : html`<div class="btns"><button type="button" class="danger" data-action="delete-person"
+        data-row="${p.row}" data-name="${p.name}">Delete ${p.name}</button></div>`}
+    </form>`);
+}
+
+async function submitPerson(form) {
+  const fd = new FormData(form);
+  const p = {
+    row: Number(fd.get('row')) || 0,
+    originalName: fd.get('originalName'),
+    name: fd.get('name'),
+    where: fd.get('where'),
+    callbacks: [fd.get('cb1'), fd.get('cb2'), fd.get('cb3')],
+    lastContact: fd.get('lastContact'),
+    comfort: Number(fd.get('comfort')),
+    notes: fd.get('notes')
+  };
+  if ([p.notes, p.where].concat(p.callbacks).some(looksSensitive)) {
+    toast('That looks like a phone number. Please keep numbers out of Friend Radar.', true);
+    return;
+  }
+  await act('savePerson', p);
+  closeSheet();
+  toast('Saved');
+}
+
+// ---------- 3. Log ----------
+function personOptions(selected, withOther) {
+  const opts = people().map(p => html`<option value="${p.name}" ${p.name === selected ? raw('selected') : ''}>${p.name}</option>`);
+  return html`<option value="">Choose...</option>${opts}${withOther ? html`<option value="__other" ${selected === '__other' ? raw('selected') : ''}>Someone else...</option>` : ''}`;
+}
+function seg(field, options, current) {
+  return html`<div class="seg">${options.map(o =>
+    html`<button type="button" class="${String(current) === String(o.v) ? 'on' : ''}" data-action="seg" data-field="${field}" data-value="${o.v}">${o.t}</button>`)}</div>`;
+}
+function yesNoBlock(field, label, placeholder) {
+  const L = S.log;
+  return html`<label>${label}</label>
+    ${seg(field, [{ v: 'Y', t: 'Yes' }, { v: 'N', t: 'No' }], L[field])}
+    ${L[field] === 'Y' ? html`<input data-bind="log.${field}Detail" maxlength="200" placeholder="${placeholder}"
+      value="${L[field + 'Detail']}" style="margin-top:8px">` : ''}`;
+}
+function renderLog() {
+  const L = S.log;
+  if (!L.date) L.date = S.data.today;
+  const recent = (S.data.recentLog || []).slice(0, 10).map(l => html`
+    <div class="logitem">
+      <div class="row spread"><span class="li-title">${l.person}</span><span class="small muted">${l.date}</span></div>
+      ${l.what ? html`<div class="what">${l.what}</div>` : ''}
+      <div class="meta">Shared: ${l.sharedText || 'No'}. Follow-up: ${l.followupText || 'No'}.</div>
+      ${l.how ? html`<div class="what">${l.how}</div>` : ''}
+    </div>`);
+  put($('view-log'), html`
+    <div class="card">
+      <div class="setting-title">Tonight's note</div>
+      <p class="hint" style="margin-top:2px">One minute every evening is enough.</p>
+      <label>Date</label>
+      <input type="date" data-bind="log.date" value="${L.date}" max="${S.data.today}">
+      <label>Who did you talk to?</label>
+      <select data-bind="log.person">${personOptions(L.person, true)}</select>
+      ${L.person === '__other' ? html`<input data-bind="log.other" maxlength="120" placeholder="Name, or several names separated by commas" value="${L.other}" style="margin-top:8px">` : ''}
+      <label>What happened</label>
+      <textarea data-bind="log.what" maxlength="500" placeholder="One or two sentences">${L.what}</textarea>
+      <p class="hint">${HINT}</p>
+      ${yesNoBlock('shared', 'Did you share something about you?', 'What did you share? (optional)')}
+      ${yesNoBlock('followup', 'Did you ask a follow-up question?', 'What did you ask? (optional)')}
+      <label>How did it go?</label>
+      <textarea data-bind="log.how" maxlength="500" placeholder="Your read, plus one thing to try next time">${L.how}</textarea>
+      <div class="btns"><button class="primary" data-action="save-log">Save</button></div>
+    </div>
+    <h2>Last 14 days</h2>
+    ${recent.length ? html`<div class="list">${recent}</div>` : html`<div class="card empty"><h4>Nothing logged yet</h4><div>Your first evening note will show up here.</div></div>`}`);
+}
+async function saveLog() {
+  const L = S.log;
+  const person = L.person === '__other' ? L.other.trim() : L.person;
+  if (!person) { toast('Choose who you talked to.', true); return; }
+  if ([L.what, L.how, L.sharedDetail, L.followupDetail].some(looksSensitive)) {
+    toast('That looks like a phone number. Please keep numbers out of Friend Radar.', true);
+    return;
+  }
+  await act('addLog', {
+    date: L.date, person: person, what: L.what,
+    shared: L.shared, sharedDetail: L.shared === 'Y' ? L.sharedDetail : '',
+    followup: L.followup, followupDetail: L.followup === 'Y' ? L.followupDetail : '',
+    how: L.how
+  });
+  S.log = { date: S.data.today, person: '', other: '', what: '', shared: 'N', sharedDetail: '', followup: 'N', followupDetail: '', how: '' };
+  renderLog();
+  toast('Logged. Last contact updated.');
+}
+
+// ---------- 4. Plans ----------
+const STATUSES = ['Idea', 'Invited', 'Confirmed', 'Done', 'Cancelled'];
+const DAYS = ['l7ed', 'tnin', 'tlat', 'larb3', 'lkhmis', 'jjem3a', 'ssebt'];
+function dayDarija(ymd) {
+  if (!ymd) return '';
+  if (ymd === S.data.today) return 'lyoum';
+  if (ymd === addDays(S.data.today, 1)) return 'ghedda';
+  const p = ymd.split('-').map(Number);
+  return 'nhar ' + DAYS[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()];
+}
+function buildInvite(P) {
+  const who = P.who || '...';
+  let act = (P.activity || 'nchrbou chi qahwa').trim();
+  act = act.charAt(0).toUpperCase() + act.slice(1);
+  const when = [dayDarija(P.day), P.time ? 'm3a ' + P.time : ''].filter(Boolean).join(' ');
+  return 'Salam ' + who + '! ' + act + (P.place ? ' f ' + P.place : '') + (when ? ', ' + when : '') +
+    '? Ila ma9aditich, machi mochkil.';
+}
+function renderPlans() {
+  const P = S.plan;
+  if (!P.edited) P.msg = buildInvite(P);
+  const list = (S.data.plans || []).map(p => html`
+    <div class="li">
+      ${avatar(p.who)}
+      <div class="grow"><div class="li-title">${p.who}</div>
+        <div class="li-sub">${[p.activity, p.place].filter(Boolean).join(', ') || 'No activity yet'}</div>
+        <div class="li-sub">${p.date || 'No date yet'}</div></div>
+      <div class="li-end">
+        <select class="plan-status" style="width:auto;min-height:44px;padding:8px 10px" data-row="${p.row}" data-who="${p.who}" aria-label="Status of the plan with ${p.who}">
+          ${STATUSES.concat(STATUSES.indexOf(p.status) > -1 ? [] : [p.status]).map(st =>
+            html`<option ${st === p.status ? raw('selected') : ''}>${st}</option>`)}</select>
+        <button class="ghost small" style="min-height:44px" data-action="delete-plan" data-row="${p.row}" data-who="${p.who}">Delete</button>
+      </div>
+    </div>`);
+  put($('view-plans'), html`
+    <div class="sechead" style="margin-top:4px"><h2>Your plans</h2><span>${list.length ? list.length : ''}</span></div>
+    ${list.length ? html`<div class="list">${list}</div>` : html`<div class="card empty">${emptyArt()}<h4>No plans yet</h4><div>A coffee or a walk after class is a good first plan.</div></div>`}
+    <h2>Make a plan</h2>
+    <div class="card">
+      <label style="margin-top:0">Who</label>
+      <select data-bind="plan.who">${personOptions(P.who, false)}</select>
+      <div class="row">
+        <div class="grow"><label>Day</label><input type="date" data-bind="plan.day" min="${S.data.today}" value="${P.day}"></div>
+        <div class="grow"><label>Time</label><input type="time" data-bind="plan.time" value="${P.time}"></div>
+      </div>
+      <label>Place</label>
+      <input data-bind="plan.place" maxlength="80" placeholder="e.g. the cafe near campus" value="${P.place}">
+      <label>Activity (Darija works best)</label>
+      <input data-bind="plan.activity" maxlength="80" placeholder="e.g. nchrbou chi qahwa" value="${P.activity}">
+      <label>Message</label>
+      <textarea id="planMsg" data-bind="plan.msg">${P.msg}</textarea>
+      <p class="hint">Friend Radar never sends anything. Copy it and send it yourself. The time is saved inside Activity.</p>
+      <div class="btns"><button class="primary" data-action="copy-plan">Copy message</button></div>
+      <div class="btns">
+        <button data-action="save-plan" data-status="Idea">Save as idea</button>
+        <button data-action="save-plan" data-status="Invited">Save as invited</button>
+      </div>
+    </div>`);
+}
+async function savePlanAs(status) {
+  const P = S.plan;
+  if (!P.who) { toast('Choose who the plan is with.', true); return; }
+  await act('savePlan', { who: P.who, day: P.day, time: P.time, place: P.place, activity: P.activity, status: status });
+  S.plan = { who: '', day: '', time: '', place: '', activity: '', msg: '', edited: false };
+  renderPlans();
+  toast('Plan saved');
+}
+
+// ---------- 5. Coach: lives in Claude Duet ----------
+const COACH_URL = 'https://claude.ai/messages';
+function renderCoach() {
+  put($('view-coach'), html`
+    <div class="card coachcard">
+      <h2 style="margin-top:0">Your coach is in Claude Duet</h2>
+      <p class="hint">Claude reads your Friend Radar Sheet there. Tell it what happened, ask what to say, or ask for your weekly review.</p>
+      <div class="btns"><a class="button" href="${COACH_URL}" target="_blank" rel="noopener">Open Claude Duet</a></div>
+    </div>`);
+}
+
+// ---------- Settings ----------
+function renderSettings() {
+  const st = S.data.settings;
+  put($('view-settings'), html`
+    <h2 style="margin-top:4px">Export</h2>
+    <div class="card">
+      <label style="margin-top:0">Which tab to export as CSV</label>
+      <select id="csvTab">${['People', 'Log', 'Plans', 'Lines', 'Feedback'].map(t => html`<option>${t}</option>`)}</select>
+      <div class="btns"><button data-action="export-csv">Export</button></div>
+      ${S.csv ? html`<label>CSV (if the download didn't start, copy it from here)</label>
+        <textarea id="csvOut" readonly>${S.csv}</textarea>
+        <div class="btns"><button data-action="copy-csv">Copy CSV</button></div>` : ''}
+    </div>
+    <h2>Delete</h2>
+    <div class="card">
+      <span class="setting-title danger-text">Delete all data</span>
+      <p class="hint">Clears every row in People, Log, Plans and Feedback. Headers, Lines and README stay. This can't be undone (except with the Sheet's version history).</p>
+      <label>Type DELETE to confirm</label>
+      <input id="deleteConfirm" autocomplete="off" autocapitalize="characters">
+      <div class="btns"><button class="danger" data-action="delete-all">Delete all data</button></div>
+    </div>
+    <div class="hint" style="margin-top:20px">
+      ${installRow()}
+      Friend Radar ${st.version}. Private to you. It never reads contacts and never sends messages; copy buttons only use your clipboard.
+      <div class="btns"><button data-action="goto" data-tab="today">Back to Today</button></div>
+    </div>`);
+}
+async function exportCsvRun() {
+  const tab = $('csvTab').value;
+  try {
+    const csv = await call('exportCsv', tab);
+    S.csv = csv;
+    renderSettings();
+    try {
+      const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'friend-radar-' + tab.toLowerCase() + '-' + S.data.today + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    } catch (e) { /* the copy box below is the fallback */ }
+  } catch (e) { toast(e, true); }
+}
+
+// ---------- Events ----------
+document.addEventListener('click', async ev => {
+  const tabBtn = ev.target.closest('nav.tabs button');
+  if (tabBtn) { show(tabBtn.dataset.tab); if (tabBtn.dataset.tab === 'coach') renderCoach(); return; }
+  if (ev.target === $('overlay')) { closeSheet(); if (confirmResolve) { confirmResolve(false); confirmResolve = null; } return; }
+  const el = ev.target.closest('[data-action]');
+  if (!el) return;
+  const a = el.dataset.action;
+  const d = el.dataset;
+  try {
+    switch (a) {
+      case 'goto': show(d.tab); break;
+      case 'open-settings': renderSettings(); show('settings'); break;
+      case 'close-sheet': closeSheet(); break;
+      case 'confirm-yes': closeSheet(); if (confirmResolve) confirmResolve(true); confirmResolve = null; break;
+      case 'confirm-no': closeSheet(); if (confirmResolve) confirmResolve(false); confirmResolve = null; break;
+      case 'done': {
+        el.disabled = true;
+        const card = el.closest('.sug');
+        celebrate(card);
+        try {
+          const res = await Promise.all([call('markDone', Number(d.row), d.name), wait(reduceMotion() ? 300 : 900)]);
+          if (res[0] && res[0].people) S.data = res[0];
+          renderAll();
+          toast('Nice. ' + d.name + ' is back on your radar.');
+        } catch (e) { toast(e, true); renderToday(); }
+        break;
+      }
+      case 'skip': {
+        el.disabled = true;
+        const card = el.closest('.sug');
+        if (card && !reduceMotion()) { card.classList.add('leaving'); await wait(300); }
+        try { await act('skipToday', d.name); toast('Okay, ' + d.name + ' can wait until tomorrow.'); }
+        catch (e) { if (card) card.classList.remove('leaving'); }
+        break;
+      }
+      case 'copy-line': {
+        const s = S.data.suggestions.find(x => x.name === d.name);
+        if (s) copyText(todayLine(s));
+        break;
+      }
+      case 'shuffle-line': {
+        const s = S.data.suggestions.find(x => x.name === d.name);
+        if (s) { S.lineIdx[s.name] = (S.lineIdx[s.name] === undefined ? Math.floor(Math.random() * 50) : S.lineIdx[s.name] + 1); renderToday(); }
+        break;
+      }
+      case 'new-person': personForm(null); break;
+      case 'edit-person': {
+        const p = people().find(x => x.row === Number(d.row) && x.name === d.name);
+        if (p) personForm(p);
+        break;
+      }
+      case 'delete-person': {
+        const ok = await confirmBox('Delete ' + d.name + '?', 'This removes the person from People. Their Log rows stay.', 'Delete');
+        if (ok) { await act('deletePerson', Number(d.row), d.name); toast('Deleted'); }
+        break;
+      }
+      case 'seg': {
+        const v = d.field === 'how' ? Number(d.value) : d.value;
+        S.log[d.field] = v;
+        renderLog();
+        break;
+      }
+      case 'save-log': el.disabled = true; try { await saveLog(); } finally { el.disabled = false; } break;
+      case 'copy-plan': copyText(S.plan.msg); break;
+      case 'save-plan': el.disabled = true; try { await savePlanAs(d.status); } finally { el.disabled = false; } break;
+      case 'delete-plan': {
+        const ok = await confirmBox('Delete this plan?', 'The plan with ' + d.who + ' will be removed.', 'Delete');
+        if (ok) await act('deletePlan', Number(d.row), d.who);
+        break;
+      }
+      case 'export-csv': await exportCsvRun(); break;
+      case 'copy-csv': copyText(S.csv); break;
+      case 'delete-all': {
+        const typed = $('deleteConfirm').value.trim();
+        if (typed !== 'DELETE') { toast('Type DELETE to confirm.', true); break; }
+        const ok = await confirmBox('Delete all data?', 'Every row in People, Log, Plans and Feedback will be cleared.', 'Delete everything');
+        if (ok) { await act('deleteAllData', typed); S.chat = []; S.csv = ''; renderAll(); show('today'); toast('All data deleted'); }
+        break;
+      }
+    }
+  } catch (e) {
+    // act() already showed the error.
+    el.disabled = false;
+  }
+});
+
+// Two-way binding for simple form fields: data-bind="log.what" etc.
+document.addEventListener('input', ev => {
+  const el = ev.target;
+  if (el.id === 'peopleSearch') {
+    S.peopleFilter = el.value;
+    const pos = el.selectionStart;
+    renderPeople();
+    const again = $('peopleSearch'); again.focus(); try { again.setSelectionRange(pos, pos); } catch (e) {}
+    return;
+  }
+  const bind = el.dataset && el.dataset.bind;
+  if (!bind) return;
+  const parts = bind.split('.');
+  S[parts[0]][parts[1]] = el.value;
+  if (parts[0] === 'plan') {
+    if (parts[1] === 'msg') { S.plan.edited = true; return; }
+    if (!S.plan.edited) { S.plan.msg = buildInvite(S.plan); const m = $('planMsg'); if (m) m.value = S.plan.msg; }
+  }
+});
+document.addEventListener('change', ev => {
+  const el = ev.target;
+  const bind = el.dataset && el.dataset.bind;
+  if (bind === 'log.person') renderLog();
+  if (el.classList && el.classList.contains('plan-status')) {
+    act('setPlanStatus', Number(el.dataset.row), el.dataset.who, el.value).then(() => toast('Status saved')).catch(() => {});
+  }
+});
+document.addEventListener('submit', ev => {
+  if (ev.target.id === 'personForm') {
+    ev.preventDefault();
+    submitPerson(ev.target).catch(() => {});
+  }
+});
+document.addEventListener('keydown', ev => {
+  const t = ev.target;
+  if ((ev.key === 'Enter' || ev.key === ' ') && t.getAttribute && t.getAttribute('role') === 'button' && t.dataset && t.dataset.action) {
+    ev.preventDefault();
+    t.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    return;
+  }
+});
+
+// Header gets a hairline once the page scrolls under it.
+window.addEventListener('scroll', () => {
+  document.querySelector('header.top').classList.toggle('scrolled', window.scrollY > 4);
+}, { passive: true });
+
+// ---------- Connect this phone (link from your Apps Script page: #pair=...) ----------
+(function readPair() {
+  const m = location.hash.match(/^#pair=([A-Za-z0-9_\-]+=*)$/);
+  if (!m) return;
+  try {
+    const p = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')));
+    const okUrl = typeof p.u === 'string' && /^https:\/\/script\.google\.com\/(a\/macros\/[A-Za-z0-9.\-]+|macros)\/s\/[A-Za-z0-9_\-]{20,}\/exec$/.test(p.u);
+    const okTok = typeof p.t === 'string' && /^[a-f0-9]{64}$/.test(p.t);
+    if (okUrl && okTok) localStorage.setItem(PAIR_KEY, JSON.stringify({ u: p.u, t: p.t }));
+  } catch (e) { /* bad link: ignored */ }
+  history.replaceState(null, '', location.pathname + location.search);
+})();
+
+function showConnect(lost) {
+  const b = $('boot');
+  if (!b) return;
+  b.className = 'connect';
+  put(b, html`
+    <svg class="appmark big" viewBox="0 0 1024 1024" aria-hidden="true"><rect width="1024" height="1024" rx="230" fill="#121a33"/><circle cx="512" cy="512" r="352" fill="none" stroke="#4565f5" stroke-opacity=".38" stroke-width="22"/><circle cx="512" cy="512" r="236" fill="none" stroke="#4565f5" stroke-opacity=".62" stroke-width="22"/><polygon points="512.0,362.0 555.9,405.9 618.1,405.9 618.1,468.1 662.0,512.0 618.1,555.9 618.1,618.1 555.9,618.1 512.0,662.0 468.1,618.1 405.9,618.1 405.9,555.9 362.0,512.0 405.9,468.1 405.9,405.9 468.1,405.9" fill="#5874ff"/><circle cx="760.9" cy="263.1" r="62" fill="#f2b134" stroke="#121a33" stroke-width="26"/></svg>
+    <h2>${lost ? 'Reconnecte ton téléphone' : 'Relie Friend Radar à ta Sheet'}</h2>
+    <p class="hint">${lost ? 'Ton Apps Script ne reconnaît plus ce téléphone.' : 'Ça se fait une seule fois, depuis ce téléphone.'} Suis le guide, puis reviens ici par le bouton Ouvrir Friend Radar.</p>
+    <div class="btns"><a class="button" href="setup.html${location.hash}">Ouvrir le guide</a></div>`);
+}
+
+// ---------- Install on the home screen (Chrome on Android) ----------
+let installEvt = null;
+function isStandalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+function installRow() {
+  if (isStandalone() || !installEvt) return '';
+  return html`<div class="btns" style="margin-bottom:14px"><button data-action="install-app">Installer l'app sur l'écran d'accueil</button></div>`;
+}
+function updateInstallUI() {
+  const bar = $('installBar');
+  if (bar) bar.hidden = isStandalone() || !installEvt || !getPair();
+}
+async function installApp() {
+  if (!installEvt) { toast('Dans Chrome, touche ⋮ puis Installer l\'application'); return; }
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch (e) { /* closed */ }
+  installEvt = null;
+  updateInstallUI();
+  if (S.data && S.tab === 'settings') renderSettings();
+}
+window.addEventListener('beforeinstallprompt', ev => {
+  ev.preventDefault();
+  installEvt = ev;
+  updateInstallUI();
+  if (S.data && S.tab === 'settings') renderSettings();
+});
+window.addEventListener('appinstalled', () => {
+  installEvt = null;
+  updateInstallUI();
+  toast('Friend Radar est sur ton écran d\'accueil');
+});
+document.addEventListener('click', ev => {
+  const el = ev.target.closest && ev.target.closest('[data-action="install-app"]');
+  if (el) { ev.preventDefault(); installApp(); }
+});
+(function addInstallBar() {
+  const bar = document.createElement('div');
+  bar.id = 'installBar';
+  bar.className = 'installbar';
+  bar.hidden = true;
+  bar.innerHTML = '<span>Mets Friend Radar sur ton écran d\'accueil.</span><button data-action="install-app">Installer</button>';
+  document.querySelector('main').prepend(bar);
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+
+// ---------- Start ----------
+if (!getPair()) {
+  showConnect(false);
+} else {
+  call('getBootstrap').then(data => {
+    S.data = data;
+    $('boot').remove();
+    document.body.classList.add('ready');
+    renderAll();
+    show('today');
+    updateInstallUI();
+  }).catch(e => {
+    if ($('boot') && $('boot').className !== 'connect') {
+      $('boot').textContent = 'Could not load: ' + String(e).replace(/^Error:\s*/, '') + ' Try reloading.';
+    }
+  });
+}
+</script>
+</body>
+</html>
