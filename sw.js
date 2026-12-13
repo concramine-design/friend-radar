@@ -1,7 +1,7 @@
 // Friend Radar service worker: keeps the app itself available offline and quick to open.
 // Your data is never cached here: requests to your Apps Script always go to the network.
-const CACHE = 'friend-radar-v2.1.0';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-96.png', './icons/icon-192.png',
+const CACHE = 'friend-radar-v2.1.1';
+const SHELL = ['./', './index.html', './setup.html', './manifest.webmanifest', './icons/icon-96.png', './icons/icon-192.png',
   './icons/icon-512.png', './icons/maskable-192.png', './icons/maskable-512.png'];
 
 self.addEventListener('install', ev => {

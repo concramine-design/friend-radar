@@ -6,6 +6,8 @@
 <title>Installer Friend Radar</title>
 <meta name="theme-color" content="#0b1020">
 <link rel="icon" type="image/png" sizes="96x96" href="icons/icon-96.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <style>
   :root { color-scheme: dark; --bg:#0b1020; --surface:#151b2f; --ink:#eef1f8; --muted:#a0a9c0; --accent:#4565f5; --accent-text:#a3b3ff; --line:#2a3350; --good:#5fd3a0; }
   * { box-sizing: border-box; }
@@ -33,10 +35,18 @@
 <body>
 <main>
   <header><img src="icons/icon-192.png" alt=""><h1>Installer Friend Radar</h1></header>
-  <p class="lead">Tout se fait sur ce téléphone, dans Chrome, une seule fois (environ 5 minutes). Garde cette page ouverte et reviens-y entre les étapes.</p>
+  <p class="lead">Tout se fait sur ce téléphone, une seule fois (environ 5 minutes). Garde cette page ouverte et reviens-y entre les étapes.</p>
 
   <section class="step">
-    <h2><b>1</b>Copie le code</h2>
+    <h2><b>1</b>Installe l'app</h2>
+    <p id="cctNote">Tu vois une croix <b>✕</b> en haut à gauche ? Tu es dans l'aperçu, qui ne peut pas installer d'app. Touche <b>⋮</b> en haut à droite, puis <b>Ouvrir dans Chrome</b>.</p>
+    <button class="btn" id="installBtn" hidden>Installer Friend Radar</button>
+    <p id="installHint" class="hint">Dans Chrome, touche <b>⋮</b> puis <b>Installer l'application</b>. Friend Radar arrive sur ton écran d'accueil avec son logo.</p>
+    <p id="installOk" class="hint" hidden><span class="ok">✓ Friend Radar est sur ton écran d'accueil.</span> Reste sur cette page pour l'étape 2.</p>
+  </section>
+
+  <section class="step">
+    <h2><b>2</b>Copie le code et colle-le dans Apps Script</h2>
     <div id="sheetBox" hidden>
       <p>Colle le lien de ta Google Sheet Friend Radar :</p>
       <input id="sheetUrl" inputmode="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/...">
@@ -45,12 +55,8 @@
     <button class="btn" id="copyBtn">Copier le code</button>
     <p id="copyMsg" class="hint" role="status"></p>
     <textarea id="codeOut" readonly hidden></textarea>
-  </section>
-
-  <section class="step">
-    <h2><b>2</b>Colle-le dans Apps Script</h2>
     <ol>
-      <li>Touche le bouton ci-dessous : un projet Apps Script vide s'ouvre.</li>
+      <li>Puis touche <b>Ouvrir Apps Script</b> ci-dessous : un projet vide s'ouvre.</li>
       <li>Si Google te demande d'utiliser un ordinateur ou si la page est trop petite : touche <b>⋮</b> en haut à droite de Chrome, puis coche <b>Version pour ordinateur</b>.</li>
       <li>Appuie longtemps dans le code, choisis <b>Tout sélectionner</b>, puis appuie longtemps encore et choisis <b>Coller</b>.</li>
       <li>Touche l'icône <b>Enregistrer</b> (la disquette).</li>
@@ -72,13 +78,12 @@
   </section>
 
   <section class="step">
-    <h2><b>4</b>Connecte et installe</h2>
+    <h2><b>4</b>Relie l'app à ta Sheet</h2>
     <ol>
-      <li>Sur la page « Dernière étape », touche <b>Ouvrir Friend Radar</b>.</li>
-      <li>Dans l'app, touche <b>Installer</b>. Friend Radar arrive sur ton écran d'accueil avec son logo, en plein écran.</li>
+      <li>Sur la page « Dernière étape », touche <b>Ouvrir Friend Radar</b>. Ton téléphone est relié à ta Sheet.</li>
+      <li>Ouvre ensuite Friend Radar depuis ton écran d'accueil : l'app affiche ta journée, en plein écran.</li>
       <li>Pour parler au coach, touche l'onglet <b>Coach</b> : il ouvre Claude Duet, qui lit ta Sheet.</li>
     </ol>
-    <p class="hint">Pas de bouton Installer ? Touche <b>⋮</b> dans Chrome, puis <b>Installer l'application</b> (ou <b>Ajouter à l'écran d'accueil</b>).</p>
   </section>
 </main>
 <script>
@@ -107,7 +112,7 @@
   document.getElementById('copyBtn').addEventListener('click', () => {
     const text = finalCode();
     if (!text) return;
-    const done = () => { msg.innerHTML = '<span class="ok">✓ Code copié.</span> Passe à l\'étape 3.'; };
+    const done = () => { msg.innerHTML = '<span class="ok">✓ Code copié.</span> Touche maintenant <b>Ouvrir Apps Script</b>, juste en dessous.'; };
     const fallback = () => {
       const ta = document.getElementById('codeOut');
       ta.hidden = false; ta.value = text; ta.focus(); ta.select();
@@ -118,6 +123,24 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
     else fallback();
   });
+})();
+(function () {
+  const btn = document.getElementById('installBtn'), hint = document.getElementById('installHint');
+  const okEl = document.getElementById('installOk'), cct = document.getElementById('cctNote');
+  let deferred = null;
+  const standalone = matchMedia('(display-mode: standalone)').matches;
+  function installed() { btn.hidden = true; hint.hidden = true; cct.hidden = true; okEl.hidden = false; }
+  if (standalone) installed();
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; cct.hidden = true; btn.hidden = false; hint.hidden = true; });
+  addEventListener('appinstalled', installed);
+  btn.addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    const r = await deferred.userChoice.catch(() => null);
+    deferred = null;
+    if (r && r.outcome === 'accepted') installed(); else { btn.hidden = true; hint.hidden = false; }
+  });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
 </body>
